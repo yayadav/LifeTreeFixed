@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a17"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Life Tree</title>
+<style>
+:root{color-scheme:dark;--bg:#101a17;--panel:#192722;--line:#385349;--muted:#a9bdb3;--text:#f2f7f3;--green:#a9d7b6;--gold:#e4c77c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#20372d,var(--bg) 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:22px 18px 12px;position:sticky;top:0;background:#101a17ed;backdrop-filter:blur(16px);z-index:4;border-bottom:1px solid #2b4038}
+.brand{display:flex;align-items:center;gap:10px}.logo{font-size:27px}.brand h1{font-size:22px;margin:0;letter-spacing:.3px}.sub{color:var(--muted);font-size:12px;margin:3px 0 0 38px}
+main{padding:14px 14px 42px;max-width:850px;margin:auto}.searchrow{display:flex;gap:8px;margin:8px 0 12px}
+input,button,select{font:inherit;border-radius:13px;border:1px solid var(--line);background:#17251f;color:var(--text);padding:12px}
+input{min-width:0;flex:1}button{cursor:pointer}button.primary{background:#315b45;border-color:#5d9270;font-weight:650}button:active{transform:scale(.98)}
+.panel{background:linear-gradient(145deg,#1a2b24,#15221d);border:1px solid #31483e;border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 12px 30px #0002}
+.kicker{color:var(--green);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+h2{font-size:20px;margin:5px 0 8px}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.45}
+#selectedName.sp{font-style:italic}
+#selectedDesc{line-height:1.45;margin:8px 0 12px}
+.pills{display:flex;gap:7px;flex-wrap:wrap}.pill{font-size:11px;color:#d7e8dd;border:1px solid #476455;border-radius:30px;padding:5px 9px}
+#tree{overflow:auto;max-height:54vh;min-height:220px;padding:4px 0;overscroll-behavior:contain}
+.branch{margin-left:12px;border-left:1px solid #496657;padding-left:13px}
+.node{display:flex;align-items:center;gap:7px;padding:7px 3px;min-height:38px}
+.node button{padding:6px 9px;border-radius:9px;font-size:13px;text-align:left;background:#20352b;border-color:#3d5b4b;max-width:100%}
+.node button.selected{background:#3b684e;border-color:#a3d6b2}
+.node button.name.sp{font-style:italic}.common{font-style:normal;color:var(--muted);font-size:11px;margin-left:4px}
+.cnt{font-size:11px;color:var(--muted);white-space:nowrap}
+.twisty{width:25px;min-width:25px;padding:2px!important;text-align:center!important;background:transparent!important;border:0!important;color:var(--green)}
+.rank{font-size:10px;color:#a9c4b5;text-transform:uppercase;letter-spacing:.6px;min-width:58px}
+button.more{display:block;margin:6px 0 6px 6px;padding:8px 12px;font-size:12px;background:#243a2f;color:var(--green)}
+#results{display:none;max-height:250px;overflow:auto}.result{display:block;width:100%;text-align:left;margin:5px 0;background:#20352b}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap}.toolbar button{font-size:12px;padding:9px 11px}
+footer{color:#91a99c;text-align:center;font-size:11px;line-height:1.5;padding:12px 18px}
+.filelabel{display:inline-block;border:1px solid var(--line);padding:10px 12px;border-radius:12px;font-size:12px;cursor:pointer;margin-top:6px}
+@media(min-width:700px){main{padding-top:22px}.layout{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}#tree{max-height:70vh}}
+</style></head>
+<body>
+<header><div class="brand"><span class="logo">🌳</span><h1>Life Tree</h1></div><div class="sub">Explore the diversity of life</div></header>
+<main>
+<div class="searchrow"><input id="search" placeholder="Search a species, genus, family or common name…" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="primary" id="go">Search</button></div>
+<div class="panel" id="results"></div>
+<div class="layout">
+<section>
+<div class="panel">
+<div class="kicker">Selected organism</div><h2 id="selectedName">Life</h2><div class="pills"><span class="pill" id="selectedRank">…</span><span class="pill" id="childCount">loading</span></div>
+<p id="selectedDesc" class="muted">Loading species list…</p>
+<div class="toolbar"><button id="focus">Show in tree</button><button id="expandAll">Expand one level</button><button id="collapse">Collapse branches</button></div>
+</div>
+<div class="panel"><div class="kicker">Data</div>
+<p id="status" class="small muted">Loading species_list.csv…</p>
+<label class="filelabel" id="pickWrap" style="display:none">Choose species_list.csv<input id="importFile" type="file" accept=".csv,.txt" hidden></label>
+</div>
+</section>
+<section class="panel"><div class="kicker">Interactive tree</div><h2>Branch explorer</h2><div id="tree"></div><p class="small muted">Tap a name to select it. Tap the arrow to expand or collapse. Long lists load 100 at a time.</p></section>
+</div>
+</main>
+<footer>Life Tree · data: Plants of the World Online (WCVP), AMR package (LPSN, MycoBank), Mammal Diversity Database, species-names-dataset.<br>Not complete: mostly plants and microbes, with only mammals, birds and reptiles among animals.</footer>
+<script>
+const DATA_FILE="species_list.csv";
+const SRC={W:"Plants of the World Online (WCVP)",A:"AMR package (LPSN / MycoBank)",S:"species-names-dataset",M:"Mammal Diversity Database"};
+const RN=["life","kingdom","order","family","genus","species","unplaced"];
+const SHOW=100,MORE=200;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString();
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+/* Tree data, stored as flat arrays (443k rows stay light on a phone). Node 0 is the root. */
+let N=0,names=[],com=[],src=[],par=null,rk=null,cnt=null,off=null,kids=null;
+let selected=0,expanded=new Set([0]),shown=new Map();
+
+/* ---------- CSV loading ---------- */
+function splitCsv(l){
+  if(l.indexOf('"')<0)return l.split(",");
+  const out=[];let f="",q=false;
+  for(let i=0;i<l.length;i++){const c=l[i];
+    if(q){if(c==='"'){if(l[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&f==="")q=true;
+    else if(c===","){out.push(f);f=""}
+    else f+=c}
+  out.push(f);return out;
+}
+function makeLoader(){
+  const n=["Life"],p=[-1],r=[0],c=[""],s=[""],idx=new Map();
+  let H=null,buf="",pend="",species=0,first=true;
+  function grp(parent,name,rank){
+    const k=parent+"|"+name;let i=idx.get(k);
+    if(i===undefined){i=n.length;n.push(name);p.push(parent);r.push(rank);c.push("");s.push("");idx.set(k,i);}
+    return i;
+  }
+  function header(f){
+    const h=f.map(x=>x.trim().toLowerCase()),at=(...k)=>{for(const x of k){const i=h.indexOf(x);if(i>=0)return i}return -1};
+    H={name:at("scientific_name","scientificname","name"),common:at("common_name","commonname"),kingdom:at("kingdom"),order:at("order"),family:at("family"),source:at("source")};
+    if(H.name<0)throw Error("No scientific_name column found. Expected: scientific_name, common_name, kingdom, order, family, source.");
+  }
+  function row(f){
+    const sci=(f[H.name]||"").trim();if(!sci)return;
+    const g=(i)=>i>=0?(f[i]||"").trim():"";
+    const od=g(H.order),fa=g(H.family);
+    let node=grp(0,g(H.kingdom)||"Unclassified",1);
+    if(od)node=grp(node,od,2);
+    if(fa)node=grp(node,fa,3);
+    if(!od&&!fa)node=grp(node,"Unplaced",6);
+    node=grp(node,sci.split(" ",1)[0],4);
+    n.push(sci);p.push(node);r.push(5);c.push(g(H.common));s.push(g(H.source));species++;
+  }
+  function line(l){
+    if(first){l=l.replace(/^\uFEFF/,"");first=false}
+    if(pend){l=pend+"\n"+l;pend=""}
+    if(l.indexOf('"')>=0){let q=0;for(let i=0;i<l.length;i++)if(l.charCodeAt(i)===34)q++;if(q%2){pend=l;return}}
+    const f=splitCsv(l);
+    if(!H)header(f);else row(f);
+  }
+  return{
+    get count(){return species},
+    push(t){buf+=t;let st=0,e;
+      while((e=buf.indexOf("\n",st))>=0){let l=buf.slice(st,e);if(l.charCodeAt(l.length-1)===13)l=l.slice(0,-1);if(l)line(l);st=e+1}
+      buf=buf.slice(st)},
+    finish(){if(buf){line(buf.replace(/\r$/,""));buf=""}
+      if(!H||!species)throw Error("No species rows found in the file.");
+      return{n,p,r,c,s}}
+  };
+}
+function install(d){
+  names=d.n;com=d.c;src=d.s;N=names.length;par=Int32Array.from(d.p);rk=Uint8Array.from(d.r);
+  cnt=new Int32Array(N);for(let i=1;i<N;i++)if(rk[i]===5)cnt[i]=1;
+  for(let i=N-1;i>0;i--)cnt[par[i]]+=cnt[i]; // parents are always created before children
+  off=new Int32Array(N+1);for(let i=1;i<N;i++)off[par[i]+1]++;
+  for(let i=0;i<N;i++)off[i+1]+=off[i];
+  kids=new Int32Array(N);const fill=off.slice(0,N);
+  for(let i=1;i<N;i++)kids[fill[par[i]]++]=i;
+  const cmp=(a,b)=>{const ua=rk[a]===6,ub=rk[b]===6;if(ua!==ub)return ua?1:-1;const x=names[a],y=names[b];return x<y?-1:x>y?1:0};
+  for(let i=0;i<N;i++){const a=off[i],b=off[i+1];if(b-a>1)kids.set(Array.from(kids.subarray(a,b)).sort(cmp),a)}
+  expanded=new Set([0]);shown=new Map();select(0);
+  $("status").textContent=`Loaded ${fmt(cnt[0])} species across ${fmt(off[1]-off[0])} kingdoms.`;
+  $("pickWrap").style.display="none";
+}
+async function loadResponse(resp){
+  const L=makeLoader();
+  if(resp.body&&resp.body.getReader){
+    const rd=resp.body.getReader(),dec=new TextDecoder("utf-8");
+    for(;;){const{value,done}=await rd.read();if(done)break;L.push(dec.decode(value,{stream:true}));
+      $("status").textContent=`Loading… ${fmt(L.count)} species`}
+    L.push(dec.decode());
+  }else L.push(await resp.text());
+  install(L.finish());
+}
+async function loadFile(f){
+  const L=makeLoader();
+  if(f.stream){const rd=f.stream().getReader(),dec=new TextDecoder("utf-8");
+    for(;;){const{value,done}=await rd.read();if(done)break;L.push(dec.decode(value,{stream:true}));$("status").textContent=`Loading… ${fmt(L.count)} species`}
+    L.push(dec.decode());
+  }else L.push(await f.text());
+  install(L.finish());
+}
+
+/* ---------- Tree ---------- */
+function renderNode(i){
+  const a=off[i],b=off[i+1],nk=b-a,open=expanded.has(i),sp=rk[i]===5;
+  let s=`<div class="node"><button class="twisty" data-toggle="${i}">${nk?(open?"▾":"▸"):"·"}</button><span class="rank">${RN[rk[i]]}</span><button class="name${sp?" sp":""}${selected===i?" selected":""}" data-select="${i}">${esc(names[i])}${sp&&com[i]?`<span class="common">${esc(com[i])}</span>`:""}</button>${nk?`<span class="cnt">${fmt(cnt[i])}</span>`:""}</div>`;
+  if(nk&&open){
+    const end=Math.min(b,a+(shown.get(i)||SHOW));let h="";
+    for(let j=a;j<end;j++)h+=renderNode(kids[j]);
+    if(end<b)h+=`<button class="more" data-more="${i}">Show ${Math.min(MORE,b-end)} more (${fmt(b-end)} left)</button>`;
+    s+=`<div class="branch">${h}</div>`;
+  }
+  return s;
+}
+function render(){$("tree").innerHTML=renderNode(0)}
+function lineage(i){const o=[];for(let c=par[i];c>0;c=par[c])o.unshift(names[c]);return o.join(" › ")}
+function select(i){
+  selected=i;const sp=rk[i]===5;
+  $("selectedName").textContent=names[i];$("selectedName").className=sp?"sp":"";
+  $("selectedRank").textContent=RN[rk[i]];
+  $("childCount").textContent=sp?"species":fmt(cnt[i])+" species";
+  const bits=[];
+  if(sp&&com[i])bits.push(com[i]);
+  const ln=lineage(i);if(ln)bits.push(ln);
+  if(sp&&src[i]&&SRC[src[i]])bits.push("Source: "+SRC[src[i]]);
+  $("selectedDesc").textContent=bits.length?bits.join(" · "):(i===0?"Explore the major branches of life. Select any group to expand it.":"");
+  render();
+}
+function openPath(i){
+  for(let c=i;par[c]>=0;c=par[c]){
+    const p=par[c];expanded.add(p);
+    const a=off[p],b=off[p+1];let pos=-1;for(let j=a;j<b;j++)if(kids[j]===c){pos=j-a;break}
+    if(pos>=(shown.get(p)||SHOW))shown.set(p,pos+21);
+  }
+}
+$("tree").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||!N)return;
+  if(b.dataset.toggle!==undefined){const i=+b.dataset.toggle;expanded.has(i)?expanded.delete(i):expanded.add(i);render()}
+  else if(b.dataset.select!==undefined)select(+b.dataset.select);
+  else if(b.dataset.more!==undefined){const i=+b.dataset.more;shown.set(i,(shown.get(i)||SHOW)+MORE);render()}
+});
+$("focus").onclick=()=>{if(!N)return;openPath(selected);render();document.querySelector(`[data-select="${selected}"]`)?.scrollIntoView({block:"center",behavior:"smooth"})};
+$("expandAll").onclick=()=>{if(!N)return;expanded.add(selected);for(let j=off[selected];j<off[selected+1];j++)expanded.add(kids[j]);render()};
+$("collapse").onclick=()=>{if(!N)return;expanded=new Set([0]);render()};
+
+/* ---------- Search (scientific and common names) ---------- */
+function search(){
+  const q=$("search").value.trim().toLowerCase(),box=$("results");
+  if(!q||!N){box.style.display="none";return}
+  const pre=[],mid=[];
+  for(let i=1;i<N&&pre.length<60;i++){
+    const nm=names[i].toLowerCase(),cm=com[i]?com[i].toLowerCase():"";
+    if(nm.startsWith(q)||(cm&&cm.startsWith(q)))pre.push(i);
+    else if(mid.length<60&&(nm.includes(q)||(cm&&cm.includes(q))))mid.push(i);
+  }
+  const found=pre.concat(mid).slice(0,60);
+  box.style.display="block";
+  box.innerHTML=`<div class="kicker">${found.length>=60?"First 60 matches":found.length+" matching entries"}</div>`+(found.length?found.map(i=>`<button class="result" data-hit="${i}"><b>${esc(names[i])}</b> <span class="muted small">· ${RN[rk[i]]}${com[i]?" · "+esc(com[i]):""}</span></button>`).join(""):"<p class='muted small'>No matches.</p>");
+}
+$("go").onclick=search;
+$("search").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+$("results").addEventListener("click",e=>{
+  const b=e.target.closest("[data-hit]");if(!b)return;
+  const i=+b.dataset.hit;openPath(i);select(i);
+  $("results").style.display="none";document.querySelector(`[data-select="${i}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+/* ---------- Startup ---------- */
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{await loadFile(f)}catch(err){$("status").textContent="Import error: "+err.message}
+  e.target.value="";
+};
+(async function start(){
+  try{
+    const r=await fetch(DATA_FILE);
+    if(!r.ok||/text\/html/.test(r.headers.get("content-type")||""))throw Error("HTTP "+r.status);
+    await loadResponse(r);
+  }catch(err){
+    $("selectedName").textContent="Life";$("selectedRank").textContent="root";$("childCount").textContent="no data";
+    $("selectedDesc").textContent="species_list.csv could not be loaded automatically. Keep it next to index.html and open the app from a web address, or choose the file below.";
+    $("status").textContent="Could not load "+DATA_FILE+" ("+err.message+").";
+    $("pickWrap").style.display="inline-block";
+  }
+})();
+</script></body></html>
